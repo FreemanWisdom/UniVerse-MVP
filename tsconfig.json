@@ -38,6 +38,7 @@
   "exclude": [
     "supabase/functions",
     "node_modules",
-    "send-push.ts"
+    "send-push.ts",
+    "tests"
   ]
 }

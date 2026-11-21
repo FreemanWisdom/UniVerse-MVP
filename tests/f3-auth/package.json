@@ -1,0 +1,14 @@
+{
+  "name": "universe-f3-auth-suite",
+  "private": true,
+  "description": "F3 session-scope Playwright suite (local build only)",
+  "scripts": {
+    "test": "playwright test",
+    "test:f3": "playwright test --project=f3-local",
+    "test:global": "playwright test --project=f3-global-local",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0"
+  }
+}

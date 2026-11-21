@@ -1,5 +1,8 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "jsr:@supabase/supabase-js@2";
 const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
+const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY");
 const GEMINI_MODEL = "gemini-3.6-flash";
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,6 +38,42 @@ Deno.serve(async (req)=>{
   if (!auth?.startsWith("Bearer ")) return json({
     error: "Authentication required."
   }, 401);
+  // A Bearer header proves nothing on its own. Verify the token with Supabase
+  // Auth and derive the caller from the verified result; unverified claims are
+  // never read. Every failure path below denies access.
+  const token = auth.slice("Bearer ".length).trim();
+  if (!token) return json({
+    error: "Authentication required."
+  }, 401);
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    console.error("study-ai-tutor: Supabase auth is not configured");
+    return json({
+      error: "The AI Tutor is not available right now."
+    }, 503);
+  }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false
+    },
+    global: {
+      headers: {
+        Authorization: `Bearer ${token}`
+      }
+    }
+  });
+  let userId;
+  try {
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) return json({
+      error: "Authentication required."
+    }, 401);
+    userId = user.id;
+  } catch {
+    return json({
+      error: "Authentication required."
+    }, 401);
+  }
   try {
     const body = await req.json();
     const question = cleanText(body.question ?? body.message, 6000);
@@ -109,7 +148,9 @@ ${materialSection}`;
     });
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Gemini request failed", response.status, errorText.slice(0, 1200));
+      console.error("Gemini request failed", response.status, errorText.slice(0, 1200), {
+        userId
+      });
       return json({
         error: "The AI Tutor could not process that request right now."
       }, 502);

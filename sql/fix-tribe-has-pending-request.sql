@@ -1,6 +1,8 @@
 -- =====================================================================
 -- Fix: public.tribe_has_pending_request leaked pending-join status to anon
--- Status: PROPOSED — NOT APPLIED. Do not run without explicit approval.
+-- Status: APPLIED to production on 21 Nov 2026 as migration
+--   fix_tribe_has_pending_request_owner_only (applied without the begin/commit
+--   wrapper, which the migration runner provides). Do not run again.
 -- Date: 21 Nov 2026. Basis: audit-pw/INDEPENDENT-ASSESSMENT.md (finding C5).
 --
 -- Current state (read from the live catalog, read-only):

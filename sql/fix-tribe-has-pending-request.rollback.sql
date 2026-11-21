@@ -7,8 +7,9 @@
 --   SECURITY DEFINER, SET search_path TO 'public', LANGUAGE sql, body =
 --   "select exists (select 1 from public.tribe_join_requests r where
 --    r.tribe_id = p_tribe_id and r.user_id = p_user_id and r.status = 'pending')"
--- Grants before the fix: no explicit grants — EXECUTE inherited from PUBLIC,
---   which made anon, authenticated and service_role all able to execute it.
+-- Grants before the fix (read from the live catalog on 21 Nov 2026): EXPLICIT
+--   grants to anon, authenticated and service_role, PLUS PUBLIC — so the
+--   privilege was held both directly and through the PUBLIC default.
 -- =====================================================================
 
 begin;
@@ -25,9 +26,8 @@ as $function$
   );
 $function$;
 
--- Restore the inherited-PUBLIC grant and drop the explicit role grants added
--- by the fix, so the privilege set matches the pre-fix state exactly.
-revoke execute on function public.tribe_has_pending_request(uuid, uuid) from authenticated, service_role;
-grant execute on function public.tribe_has_pending_request(uuid, uuid) to public;
+-- Restore the pre-fix privilege set: PUBLIC plus the explicit anon,
+-- authenticated and service_role grants.
+grant execute on function public.tribe_has_pending_request(uuid, uuid) to public, anon, authenticated, service_role;
 
 commit;

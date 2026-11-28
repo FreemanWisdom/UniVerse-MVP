@@ -1,5 +1,6 @@
 "use client";
 
+import { OfficialBadge } from "@/components/official-badge";
 import { useEffect, useState } from "react";
 import { IconMegaphone } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
@@ -141,8 +142,11 @@ export function OrbitAnnouncements() {
                     )}
                   </div>
                   <p className="whitespace-pre-wrap break-words text-xs text-slate-300">{a.body}</p>
-                  <p className="text-[11px] text-slate-500">
-                    {a.display_name || "UniVerse Team"} · {formatOrbitTime(a.published_at)}
+                  <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                    {a.is_official ? (a.author_full_name ?? "UniVerse") : (a.display_name || "UniVerse Team")}
+                    {a.is_official ? <OfficialBadge /> : null}
+                    <span aria-hidden="true">·</span>
+                    {formatOrbitTime(a.published_at)}
                   </p>
                 </CardContent>
               </Card>

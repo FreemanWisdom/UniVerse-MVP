@@ -1,5 +1,6 @@
 "use client";
 
+import { OfficialBadge } from "@/components/official-badge";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -125,9 +126,29 @@ export default function AnnouncementsPage() {
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-300">
                   {row.body}
                 </p>
-                <p className="text-xs text-slate-500">
-                  From {row.display_name ?? "UniVerse Team"}
-                </p>
+                <div className="flex items-center gap-2">
+                  {row.is_official ? (
+                    row.author_avatar_url ? (
+                      <img
+                        src={row.author_avatar_url}
+                        alt=""
+                        aria-hidden="true"
+                        className="h-5 w-5 rounded-full object-cover"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="flex h-5 w-5 items-center justify-center rounded-full bg-campus-500/20 text-[10px] font-semibold text-campus-300"
+                      >
+                        U
+                      </span>
+                    )
+                  ) : null}
+                  <p className="text-xs text-slate-500">
+                    From {row.is_official ? (row.author_full_name ?? "UniVerse") : (row.display_name ?? "UniVerse Team")}
+                  </p>
+                  {row.is_official ? <OfficialBadge /> : null}
+                </div>
               </CardContent>
             </Card>
           ))}

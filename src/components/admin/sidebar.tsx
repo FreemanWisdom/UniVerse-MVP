@@ -48,6 +48,7 @@ const NAV_GROUPS: Array<{ label: string; items: NavItem[] }> = [
     label: "Communication",
     items: [
       { title: "Announcements", href: "/admin/announcements", icon: <IconContent size={16} /> },
+      { title: "Official publishers", href: "/admin/official-publishers", icon: <IconShieldCheck size={16} /> },
     ],
   },
   {

@@ -8,6 +8,11 @@ import {
   AnnouncementAttributionMode,
 } from "@/services/admin/admin.service";
 import {
+  holdsOfficialGrant,
+  listOfficialPublishers,
+  publishAsOfficial,
+} from "@/services/official/service";
+import {
   AdminAlert,
   AdminButton,
   AdminCard,
@@ -51,6 +56,12 @@ export default function AdminAnnouncementsPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // Publish-as-UniVerse. The toggle only appears for holders of an active grant;
+  // the server re-checks the grant on every publish, so this is convenience.
+  const [officialGrant, setOfficialGrant] = useState(false);
+  const [asOfficial, setAsOfficial] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [confirmText, setConfirmText] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +74,17 @@ export default function AdminAnnouncementsPage() {
         // the form shows an explicit hint instead of failing silently.
         if (!cancelled) setSchools([]);
       });
+    (async () => {
+      try {
+        const supabase = createClient();
+        const { data: auth } = await supabase.auth.getUser();
+        const rows = await listOfficialPublishers(supabase);
+        if (!cancelled) setOfficialGrant(holdsOfficialGrant(rows, auth.user?.id ?? null));
+      } catch {
+        // Not an admin, or the RPC is unavailable: leave the toggle hidden.
+        if (!cancelled) setOfficialGrant(false);
+      }
+    })();
     return () => {
       cancelled = true;
     };
@@ -72,6 +94,13 @@ export default function AdminAnnouncementsPage() {
 
   const publish = async (event: React.FormEvent) => {
     event.preventDefault();
+    // Publishing as UniVerse is irreversible and reaches real students, so it
+    // always goes through the confirmation dialog below. Never one click.
+    if (asOfficial) {
+      setConfirmText("");
+      setConfirmOpen(true);
+      return;
+    }
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -98,6 +127,55 @@ export default function AdminAnnouncementsPage() {
           ? publishErrorMessage(publishError.message)
           : "Unable to publish announcement."
       );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const scopeLabel =
+    scopeMode === "global" ? "everyone on UniVerse" : schoolName ? `${schoolName} only` : "a campus";
+
+  const runPublish = async () => {
+    setBusy(true);
+    setError(null);
+    setMessage(null);
+    try {
+      const supabase = createClient();
+      const scope = scopeMode === "global" ? "global" : `campus:${schoolName}`;
+      if (asOfficial) {
+        const result = await publishAsOfficial(supabase, scope, title, body);
+        setMessage(
+          `Published as UniVerse. ${result.notified} ${result.notified === 1 ? "person was" : "people were"} notified. This cannot be undone.`
+        );
+      } else {
+        const result = await publishAdminAnnouncement(
+          supabase,
+          scope,
+          title,
+          body,
+          attributionMode,
+          displayName
+        );
+        setMessage(`Announcement published to ${scopeLabel}. It cannot be undone.`);
+        void result;
+      }
+      setTitle("");
+      setBody("");
+      setDisplayName("");
+      setConfirmOpen(false);
+      setConfirmText("");
+    } catch (publishError) {
+      const raw = publishError instanceof Error ? publishError.message : "";
+      if (raw.includes("official_publish_not_granted")) {
+        setError(
+          "You do not currently hold the publish-as-UniVerse grant. A super admin can grant it on the Official publishers page."
+        );
+      } else {
+        setError(
+          publishError instanceof Error ? publishErrorMessage(raw) : "Unable to publish announcement."
+        );
+      }
+      setConfirmOpen(false);
     } finally {
       setBusy(false);
     }
@@ -195,10 +273,91 @@ export default function AdminAnnouncementsPage() {
             />
           ) : null}
 
+          {officialGrant ? (
+            <label className="flex items-start gap-2 rounded-md border border-surface-200 p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={asOfficial}
+                onChange={(event) => setAsOfficial(event.target.checked)}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium">Publish as UniVerse</span>
+                <span className="block text-xs text-slate-500">
+                  Signs the announcement as the official account with the Official badge. Your own
+                  account still appears in the audit log.
+                </span>
+              </span>
+            </label>
+          ) : null}
+
           <AdminButton type="submit" variant="primary" disabled={busy || !formValid}>
-            {busy ? "Publishing…" : "Publish announcement"}
+            {busy ? "Publishing…" : asOfficial ? "Review and publish as UniVerse…" : "Publish announcement"}
           </AdminButton>
         </form>
+
+        {confirmOpen ? (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="official-confirm-title"
+            className="border-t border-surface-200 p-5"
+          >
+            <h3 id="official-confirm-title" className="text-sm font-semibold text-foreground">
+              Publish as UniVerse to {scopeLabel}?
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              This creates a real notification for every eligible account and cannot be undone.
+              The announcement is signed by the official account; your admin account is recorded
+              in the audit log.
+            </p>
+            <div className="mt-3 flex items-center gap-2 rounded-md bg-surface-100/60 p-2">
+              <span
+                aria-hidden="true"
+                className="flex h-6 w-6 items-center justify-center rounded-full bg-campus-500/20 text-[10px] font-semibold text-campus-300"
+              >
+                U
+              </span>
+              <span className="text-xs text-slate-300">UniVerse</span>
+              <span className="rounded-full bg-campus-500/15 px-2 py-0.5 text-[11px] font-semibold text-campus-300">
+                Official
+              </span>
+            </div>
+            {scopeMode === "global" ? (
+              <label className="mt-3 block text-xs text-slate-400">
+                Type <strong className="text-foreground">PUBLISH</strong> to confirm a platform-wide
+                send.
+                <AdminInput
+                  aria-label="Type PUBLISH to confirm"
+                  value={confirmText}
+                  onChange={(event) => setConfirmText(event.target.value)}
+                  placeholder="PUBLISH"
+                  className="mt-1"
+                />
+              </label>
+            ) : null}
+            <div className="mt-4 flex gap-2">
+              <AdminButton
+                type="button"
+                variant="primary"
+                disabled={busy || (scopeMode === "global" && confirmText !== "PUBLISH")}
+                onClick={runPublish}
+              >
+                {busy ? "Publishing…" : "Publish as UniVerse"}
+              </AdminButton>
+              <AdminButton
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setConfirmOpen(false);
+                  setConfirmText("");
+                }}
+              >
+                Cancel
+              </AdminButton>
+            </div>
+          </div>
+        ) : null}
       </AdminCard>
 
       <AdminAlert tone="neutral">

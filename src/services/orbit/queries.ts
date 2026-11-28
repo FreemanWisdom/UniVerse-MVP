@@ -75,7 +75,7 @@ export async function loadOrbitComments(supabase: SupabaseClient, postId: string
 }
 
 export async function searchOrbitProfiles(supabase: SupabaseClient, query: string, campus: string): Promise<OrbitProfileSummary[]> {
-  const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS).eq("university", campus).ilike("full_name", `%${query}%`).limit(10);
+  const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS).eq("university", campus).neq("is_official", true).ilike("full_name", `%${query}%`).limit(10);
   if (error) throw new Error("Profile search is unavailable right now.");
   return (data ?? []) as OrbitProfileSummary[];
 }

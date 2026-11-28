@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OfficialBadge } from "@/components/official-badge";
 import { redirect } from "next/navigation";
 import { BackButton } from "@/components/back-button";
 import { Badge } from "@/components/ui/badge";
@@ -120,13 +121,26 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {relation === "friends" && <Badge variant="campus">Friends</Badge>}
                   {profile.student_verified && <Badge>Verified student</Badge>}
+                  {profile.is_official ? <OfficialBadge /> : null}
                   {profile.is_verified && <Badge>Email verified</Badge>}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Connect actions */}
+          {/* Connect actions. The official account is never monitored, so DMs
+              are not offered at all rather than silently ignored. */}
+          {profile.is_official ? (
+            <div className="rounded-lg border border-surface-200 bg-surface-100/70 p-4">
+              <div className="flex items-center gap-2">
+                <OfficialBadge />
+                <p className="text-sm font-medium text-foreground">Official account: not monitored</p>
+              </div>
+              <p className="mt-1 text-xs text-slate-500">
+                Announcements come from this account. Direct messages are not read or answered.
+              </p>
+            </div>
+          ) : (
           <ProfileActions
             profileId={id}
             profileName={name}
@@ -134,6 +148,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
             requestId={rel?.id}
             conversationId={rel?.conversation_id ?? undefined}
           />
+          )}
 
           {/* Details */}
           <div className="divide-y divide-white/5 rounded-lg border border-surface-200 bg-surface-100/50 px-4">

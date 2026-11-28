@@ -79,6 +79,24 @@ function AdminUsersPageInner() {
   const [adminSchoolId, setAdminSchoolId] = useState("");
   const [ambassadorSchoolId, setAmbassadorSchoolId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [officialId, setOfficialId] = useState<string | null>(null);
+  // The official account is labelled rather than hidden here: an admin acting on
+  // it should know exactly which row it is.
+  useEffect(() => {
+    let cancelled = false;
+    createClient()
+      .from("profiles")
+      .select("id")
+      .eq("is_official", true)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setOfficialId((data as { id?: string } | null)?.id ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const [message, setMessage] = useState<string | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [restrictions, setRestrictions] = useState<Record<string, boolean>>({
@@ -323,6 +341,7 @@ function AdminUsersPageInner() {
                         <p className="truncate text-sm font-semibold text-slate-900">
                           {user.full_name ?? "Unnamed"}
                         </p>
+                        {officialId && user.id === officialId ? <AdminPill tone="info">Official</AdminPill> : null}
                         {user.is_verified ? <AdminPill tone="success">verified</AdminPill> : null}
                         {user.student_verified ? <AdminPill tone="info">student verified</AdminPill> : null}
                         {(user.account_status ?? "active") === "suspended" ? <AdminPill tone="warning">suspended</AdminPill> : null}

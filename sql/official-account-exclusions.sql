@@ -9,40 +9,40 @@
 --
 -- campus_chat_discover_students
 --- live/campus_chat_discover_students
-+++ draft/campus_chat_discover_students
-@@ -21,6 +21,7 @@
-     from public.profiles p
-     where p.university = v_university
-       and p.id <> v_caller
-+      and coalesce(p.is_official, false) = false
-       and not exists (
-         select 1 from public.blocks b
-         where (b.blocker_id=v_caller and b.blocked_id=p.id)
+-- +++ draft/campus_chat_discover_students
+-- @@ -21,6 +21,7 @@
+--      from public.profiles p
+--      where p.university = v_university
+--        and p.id <> v_caller
+-- +      and coalesce(p.is_official, false) = false
+--        and not exists (
+--          select 1 from public.blocks b
+--          where (b.blocker_id=v_caller and b.blocked_id=p.id)
 -- campus_chat_search_students
 --- live/campus_chat_search_students
-+++ draft/campus_chat_search_students
-@@ -9,6 +9,7 @@
-   join public.profiles me on me.id = (select auth.uid())
-   where (select auth.uid()) is not null
-     and p.id <> (select auth.uid())
-+    and coalesce(p.is_official, false) = false
-     and p.university is not distinct from me.university
-     and (
-       nullif(btrim(p_query), '') is null
+-- +++ draft/campus_chat_search_students
+-- @@ -9,6 +9,7 @@
+--    join public.profiles me on me.id = (select auth.uid())
+--    where (select auth.uid()) is not null
+--      and p.id <> (select auth.uid())
+-- +    and coalesce(p.is_official, false) = false
+--      and p.university is not distinct from me.university
+--      and (
+--        nullif(btrim(p_query), '') is null
 -- award_reputation
 --- live/award_reputation
-+++ draft/award_reputation
-@@ -5,6 +5,11 @@
-  SET search_path TO 'public'
- AS $function$
- begin
-+    -- The official account never accrues reputation.
-+    if exists (select 1 from public.profiles where id = p_user_id and is_official) then
-+        return;
-+    end if;
-+
-     insert into public.reputation_events (user_id, event_type, points, source_table, source_id)
-     values (p_user_id, p_event_type, p_points, p_source_table, p_source_id);
+-- +++ draft/award_reputation
+-- @@ -5,6 +5,11 @@
+--   SET search_path TO 'public'
+--  AS $function$
+--  begin
+-- +    -- The official account never accrues reputation.
+-- +    if exists (select 1 from public.profiles where id = p_user_id and is_official) then
+-- +        return;
+-- +    end if;
+-- +
+--      insert into public.reputation_events (user_id, event_type, points, source_table, source_id)
+--      values (p_user_id, p_event_type, p_points, p_source_table, p_source_id);
  
 -- =====================================================================
 

@@ -10,30 +10,30 @@
 -- get_active_announcements. Unified diff:
 --
 --- live/get_active_announcements
-+++ draft/get_active_announcements_v2
-@@ -1,5 +1,5 @@
--CREATE OR REPLACE FUNCTION public.get_active_announcements()
-- RETURNS TABLE(id uuid, title text, body text, scope text, attribution_mode text, display_name text, published_at timestamp with time zone)
-+CREATE OR REPLACE FUNCTION public.get_active_announcements_v2()
-+ RETURNS TABLE(id uuid, title text, body text, scope text, attribution_mode text, display_name text, published_at timestamp with time zone, author_profile_id uuid, is_official boolean, author_full_name text, author_avatar_url text)
-  LANGUAGE plpgsql
-  STABLE SECURITY DEFINER
-  SET search_path TO 'public', 'pg_catalog'
-@@ -23,8 +23,13 @@
-     a.scope::text,
-     a.attribution_mode::text,
-     coalesce(a.display_name, 'UniVerse Team')::text,
--    a.published_at
-+    a.published_at,
-+    a.author_profile_id,
-+    coalesce(pr.is_official, false),
-+    pr.full_name::text,
-+    pr.avatar_url::text
-   from admin.announcements a
-+  left join public.profiles pr on pr.id = a.author_profile_id
-   where a.is_active
-     and (
-       a.scope in ('global', 'platform')
+-- +++ draft/get_active_announcements_v2
+-- @@ -1,5 +1,5 @@
+-- -CREATE OR REPLACE FUNCTION public.get_active_announcements()
+-- - RETURNS TABLE(id uuid, title text, body text, scope text, attribution_mode text, display_name text, published_at timestamp with time zone)
+-- +CREATE OR REPLACE FUNCTION public.get_active_announcements_v2()
+-- + RETURNS TABLE(id uuid, title text, body text, scope text, attribution_mode text, display_name text, published_at timestamp with time zone, author_profile_id uuid, is_official boolean, author_full_name text, author_avatar_url text)
+--   LANGUAGE plpgsql
+--   STABLE SECURITY DEFINER
+--   SET search_path TO 'public', 'pg_catalog'
+-- @@ -23,8 +23,13 @@
+--      a.scope::text,
+--      a.attribution_mode::text,
+--      coalesce(a.display_name, 'UniVerse Team')::text,
+-- -    a.published_at
+-- +    a.published_at,
+-- +    a.author_profile_id,
+-- +    coalesce(pr.is_official, false),
+-- +    pr.full_name::text,
+-- +    pr.avatar_url::text
+--    from admin.announcements a
+-- +  left join public.profiles pr on pr.id = a.author_profile_id
+--    where a.is_active
+--      and (
+--        a.scope in ('global', 'platform')
 -- =====================================================================
 
 begin;

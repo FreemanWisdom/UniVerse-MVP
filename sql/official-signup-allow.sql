@@ -17,22 +17,22 @@
 -- Unified diff against the live definition:
 --
 --- live/enforce_verified_student_signup
-+++ draft/enforce_verified_student_signup
-@@ -18,6 +18,14 @@
+-- +++ draft/enforce_verified_student_signup
+-- @@ -18,6 +18,14 @@
    -- admin privileges separately by the protected admin-key-login function.
-   if lower(coalesce(new.email,'')) = 'admin-console@universeicos.app'
-      and (v_meta->>'admin_console') = 'true' then
-+    new.raw_user_meta_data := jsonb_set(v_meta, '{student_verified}', 'false'::jsonb, true);
-+    return new;
-+  end if;
-+
-+  -- TEMPORARY, owner-supervised window: the platform-official account.
-+  -- Removed by official-signup-revert.sql immediately after the account exists.
-+  if lower(coalesce(new.email,'')) = 'official@universeicos.app'
-+     and (v_meta->>'official_account') = 'true' then
-     new.raw_user_meta_data := jsonb_set(v_meta, '{student_verified}', 'false'::jsonb, true);
-     return new;
-   end if;
+--    if lower(coalesce(new.email,'')) = 'admin-console@universeicos.app'
+--       and (v_meta->>'admin_console') = 'true' then
+-- +    new.raw_user_meta_data := jsonb_set(v_meta, '{student_verified}', 'false'::jsonb, true);
+-- +    return new;
+-- +  end if;
+-- +
+-- +  -- TEMPORARY, owner-supervised window: the platform-official account.
+-- +  -- Removed by official-signup-revert.sql immediately after the account exists.
+-- +  if lower(coalesce(new.email,'')) = 'official@universeicos.app'
+-- +     and (v_meta->>'official_account') = 'true' then
+--      new.raw_user_meta_data := jsonb_set(v_meta, '{student_verified}', 'false'::jsonb, true);
+--      return new;
+--    end if;
 -- =====================================================================
 
 begin;

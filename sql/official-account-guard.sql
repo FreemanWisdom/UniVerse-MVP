@@ -14,24 +14,24 @@
 -- Unified diff against the live definition (md5 b85b1cdabeca823e257a60ee57ff9756):
 --
 --- live/guard_profile_client_mutation
-+++ draft/guard_profile_client_mutation
-@@ -5,6 +5,16 @@
-  SET search_path TO 'pg_catalog', 'public', 'admin'
- AS $function$
- begin
-+  -- Official flag: only service-role/SQL (auth.uid() is null) may change it.
-+  -- Deliberately placed BEFORE the admin early-return: admins are not exempt.
-+  if auth.uid() is not null then
-+    if tg_op = 'INSERT' then
-+      new.is_official := false;
-+    else
-+      new.is_official := old.is_official;
-+    end if;
-+  end if;
-+
-   if auth.uid() is null or admin.is_admin() then
-     return new;
-   end if;
+-- +++ draft/guard_profile_client_mutation
+-- @@ -5,6 +5,16 @@
+--   SET search_path TO 'pg_catalog', 'public', 'admin'
+--  AS $function$
+--  begin
+-- +  -- Official flag: only service-role/SQL (auth.uid() is null) may change it.
+-- +  -- Deliberately placed BEFORE the admin early-return: admins are not exempt.
+-- +  if auth.uid() is not null then
+-- +    if tg_op = 'INSERT' then
+-- +      new.is_official := false;
+-- +    else
+-- +      new.is_official := old.is_official;
+-- +    end if;
+-- +  end if;
+-- +
+--    if auth.uid() is null or admin.is_admin() then
+--      return new;
+--    end if;
 -- =====================================================================
 
 begin;

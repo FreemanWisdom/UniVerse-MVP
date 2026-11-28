@@ -75,7 +75,27 @@ export async function loadOrbitComments(supabase: SupabaseClient, postId: string
 }
 
 export async function searchOrbitProfiles(supabase: SupabaseClient, query: string, campus: string): Promise<OrbitProfileSummary[]> {
-  const { data, error } = await supabase.from("profiles").select(PROFILE_FIELDS).eq("university", campus).neq("is_official", true).ilike("full_name", `%${query}%`).limit(10);
-  if (error) throw new Error("Profile search is unavailable right now.");
-  return (data ?? []) as OrbitProfileSummary[];
+  // The official-account filter is applied here, not in the query: profiles.is_official
+  // only exists once sql/official-account-schema.sql has been applied, and filtering on
+  // a missing column fails the whole request with 42703. Reading it as an optional
+  // extra column keeps search working before and after the migration.
+  const { data, error } = await supabase
+    .from("profiles")
+    .select(`${PROFILE_FIELDS}, is_official`)
+    .eq("university", campus)
+    .ilike("full_name", `%${query}%`)
+    .limit(10);
+  if (error) {
+    // Missing column (42703): retry without it and treat everyone as not official.
+    const fallback = await supabase
+      .from("profiles")
+      .select(PROFILE_FIELDS)
+      .eq("university", campus)
+      .ilike("full_name", `%${query}%`)
+      .limit(10);
+    if (fallback.error) throw new Error("Profile search is unavailable right now.");
+    return (fallback.data ?? []) as OrbitProfileSummary[];
+  }
+  return ((data ?? []) as (OrbitProfileSummary & { is_official?: boolean | null })[])
+    .filter((row) => row.is_official !== true);
 }

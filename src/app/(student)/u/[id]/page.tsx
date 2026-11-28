@@ -68,6 +68,19 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
   ]);
   const profile: StudentProfile | null = profileResult;
   const rel = relResult.data?.[0] ?? null;
+
+  // is_official is fetched on its own so this page keeps working before
+  // sql/official-account-schema.sql has been applied: a missing column reads
+  // as "not official" instead of breaking the profile.
+  let isOfficial = false;
+  if (profile) {
+    const officialResult = await supabase
+      .from("profiles")
+      .select("is_official")
+      .eq("id", id)
+      .maybeSingle();
+    isOfficial = officialResult.data?.is_official === true;
+  }
   const relation: ProfileRelation = !rel
     ? "none"
     : rel.status === "accepted"
@@ -121,7 +134,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {relation === "friends" && <Badge variant="campus">Friends</Badge>}
                   {profile.student_verified && <Badge>Verified student</Badge>}
-                  {profile.is_official ? <OfficialBadge /> : null}
+                  {isOfficial ? <OfficialBadge /> : null}
                   {profile.is_verified && <Badge>Email verified</Badge>}
                 </div>
               </div>
@@ -130,7 +143,7 @@ export default async function UserProfilePage({ params }: { params: Promise<{ id
 
           {/* Connect actions. The official account is never monitored, so DMs
               are not offered at all rather than silently ignored. */}
-          {profile.is_official ? (
+          {isOfficial ? (
             <div className="rounded-lg border border-surface-200 bg-surface-100/70 p-4">
               <div className="flex items-center gap-2">
                 <OfficialBadge />

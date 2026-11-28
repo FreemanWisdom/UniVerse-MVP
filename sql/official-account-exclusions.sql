@@ -80,7 +80,7 @@ begin
     order by p.full_name asc nulls last
     limit p_limit offset greatest(coalesce(p_offset,0),0);
 end;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.campus_chat_search_students(p_query text DEFAULT NULL::text)
@@ -108,7 +108,7 @@ AS $function$
     )
   order by p.full_name nulls last
   limit 30;
-$function$
+$function$;
 
 
 CREATE OR REPLACE FUNCTION public.award_reputation(p_user_id uuid, p_event_type text, p_points integer, p_source_table text DEFAULT NULL::text, p_source_id uuid DEFAULT NULL::uuid)
@@ -132,7 +132,7 @@ begin
         ))
         where id = p_user_id;
 end;
-$function$
+$function$;
 
 
 commit;

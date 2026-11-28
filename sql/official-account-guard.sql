@@ -79,7 +79,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 -- The badge needs to render, so the flag must be selectable.

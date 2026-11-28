@@ -39,7 +39,7 @@ begin
   end if;
   return new;
 end;
-$function$
+$function$;
 
 
 revoke select (is_official) on public.profiles from authenticated;

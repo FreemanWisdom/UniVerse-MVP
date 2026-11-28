@@ -58,6 +58,20 @@ begin
   if not exists (select 1 from public.profiles p where p.id = p_user_id) then
     raise exception 'unknown_user' using errcode='22023';
   end if;
+  -- Only an active admin member can hold the delegation.
+  if not exists (
+    select 1 from admin.members m
+    where m.user_id = p_user_id and m.is_active
+  ) then
+    raise exception 'grantee_not_active_admin' using errcode='22023';
+  end if;
+  -- The official account itself can never be granted publish rights.
+  if exists (
+    select 1 from public.profiles p
+    where p.id = p_user_id and p.is_official
+  ) then
+    raise exception 'cannot_grant_official_account' using errcode='22023';
+  end if;
 
   if p_grant then
     -- user_id is the primary key, so a re-grant after a revoke must upsert.
@@ -83,7 +97,7 @@ begin
 
   return jsonb_build_object('ok', true, 'user_id', p_user_id, 'granted', p_grant);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_official_publishers()
  RETURNS TABLE(user_id uuid, full_name text, granted_by uuid, granted_by_name text, granted_at timestamp with time zone, revoked_at timestamp with time zone)
@@ -116,7 +130,7 @@ begin
      or op.user_id = auth.uid()
   order by (op.revoked_at is null) desc, op.granted_at desc;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_publish_official_announcement(p_scope text, p_title text, p_body text)
  RETURNS jsonb
@@ -186,7 +200,7 @@ begin
   return jsonb_build_object('ok', true, 'announcement_id', aid,
                             'notified', v_recipients, 'as_official', true);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_active_announcements_v2()
  RETURNS TABLE(id uuid, title text, body text, scope text, attribution_mode text, display_name text, published_at timestamp with time zone, author_profile_id uuid, is_official boolean, author_full_name text, author_avatar_url text)
@@ -227,7 +241,7 @@ begin
     )
   order by a.published_at desc
   limit 50;
-end;$function$
+end;$function$;
 
 revoke all on function public.admin_set_official_publisher(uuid, boolean) from public, anon;
 grant execute on function public.admin_set_official_publisher(uuid, boolean) to authenticated;

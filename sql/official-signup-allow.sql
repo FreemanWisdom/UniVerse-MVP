@@ -116,7 +116,7 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 
 commit;
